@@ -44,28 +44,18 @@ class const FAWWidget({
   }
 }
 
-class const FAWResetPasswordScreen({
-  super.email,
-  super.key,
-}) extends ResetPasswordScreen {}
+class const FAWResetPasswordScreen({super.email, super.key})
+    extends ResetPasswordScreen {}
 
-class FAWWidgetSettings {
-  const FAWWidgetSettings({
-    this.mustHaveEmailVerified = false,
-    this.minPasswordLength = 8,
-    this.whenLogout,
-    this.loadAfterAuthenticate,
-    this.convertUnknownError,
-    this.uiCopy = const UICopy(),
-  });
-
-  final UICopy uiCopy;
-  final bool mustHaveEmailVerified;
-  final int minPasswordLength;
-  final WhenLogoutCallback? whenLogout;
-  final LoadAfterAuthenticateCallback? loadAfterAuthenticate;
-  final ConvertUnknownErrorCallback? convertUnknownError;
-}
+class const FAWWidgetSettings({
+  final bool mustHaveEmailVerified = false,
+  final int minPasswordLength = 8,
+  final WhenLogoutCallback? whenLogout,
+  final LoadAfterAuthenticateCallback? loadAfterAuthenticate,
+  final ConvertUnknownErrorCallback? convertUnknownError,
+  final Widget? Function(BuildContext context)? whenLoadingAutoLogin,
+  final UICopy uiCopy = const UICopy(),
+});
 
 class const FAWWidgetStyle({
   final Brightness? brightness,
@@ -161,58 +151,55 @@ extension FAWWidgetInternal on BuildContext {
     );
   }
 
-  Future<void> navigateAuthSuccess(AuthUser user) async {
+  Future<void> navigateAuthSuccess([AuthUser? user]) async {
     final faw = findAncestorWidgetOfExactType<FAWWidget>()!;
     final nav = Navigator.of(this);
     if (FAWServiceInternal.settings.mustHaveEmailVerified &&
-        !user.emailVerified) {
+        user?.emailVerified == false) {
       await nav.pushNamed('/verify-email', arguments: user);
       return;
     }
-    final replace = _rootReplacer();
-    final signUpRoute = user.isNewUser
+    final signUpRoute = user?.isNewUser == true
         ? await faw.routeSignUpSuccess?.call()
         : null;
-    replace(signUpRoute ?? await faw.routeLoginSuccess());
+    _rootReplacer()(signUpRoute ?? await faw.routeLoginSuccess());
   }
 
   Future<void> navigateAutoLoginSuccess() async {
     final faw = findAncestorWidgetOfExactType<FAWWidget>()!;
-    final replace = _rootReplacer();
     var route = await faw.routeLoginSuccess();
     if (faw.routeAutoLoginSuccess != null) {
       final r = await faw.routeAutoLoginSuccess!();
       if (r == null) return;
       route = r;
     }
-    replace(route);
+    _rootReplacer(false)(route);
   }
 
-  void Function(String route) _rootReplacer() {
-    final matApp = findAncestorWidgetOfExactType<MaterialApp>();
+  void Function(String route) _rootReplacer([bool withAnimation = true]) {
     final navigator = Navigator.of(this, rootNavigator: true);
-    return (route) {
-      RoutePageBuilder? routeBuilder = matApp?.routes?[route]?.let(
-        (r) =>
-            (context, _, _) => r(context),
-      );
-      routeBuilder ??= matApp?.onGenerateRoute
-          ?.call(RouteSettings(name: route))
-          .letType<ModalRoute>()
-          ?.let((r) => r.buildPage);
+    return (routeName) {
+      final routeSettings = RouteSettings(name: routeName);
+      final route = navigator.widget.onGenerateRoute?.call(routeSettings);
 
-      if (routeBuilder == null) {
-        navigator.pushReplacementNamed(route);
+      if (route != null && withAnimation) {
+        navigator.pushReplacement(route);
         return;
       }
-      navigator.pushReplacement(
-        PageRouteBuilder(
-          settings: RouteSettings(name: route),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-          pageBuilder: routeBuilder,
-        ),
-      );
+
+      if (route is ModalRoute) {
+        navigator.pushReplacement(
+          PageRouteBuilder(
+            settings: RouteSettings(name: routeName),
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: route.buildPage,
+          ),
+        );
+        return;
+      }
+
+      navigator.pushReplacementNamed(routeName);
     };
   }
 }

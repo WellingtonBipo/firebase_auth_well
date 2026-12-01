@@ -51,7 +51,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     _timerChecking?.cancel();
     final user = _user;
     if (user == null) {
-      await context.navigateAutoLoginSuccess();
+      await context.navigateAuthSuccess();
       return;
     }
     await context.navigateAuthSuccess(

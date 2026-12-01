@@ -12,9 +12,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:utils_well/utils_well.dart';
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
-
+class const LoginScreen({super.key}) extends StatefulWidget {
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -23,11 +21,51 @@ class _LoginScreenState extends State<LoginScreen>
     with SingleTickerProviderStateMixin {
   //
   late final _loginProvider = Command(FAWServiceInternal.loginProvider);
-  late final _autoLogin = Command((_) => FAWServiceInternal.autoLogin());
+
   late final _loginEmail = Command(
-    (({String password, String email}) i) =>
-        FAWServiceInternal.signInEmail(password: i.password, email: i.email),
+    (({String password, String email}) i) async {
+      final result = await FAWServiceInternal.signInEmail(
+        password: i.password,
+        email: i.email,
+      );
+      final context = this.context;
+      if (result.isSuccess && context.mounted) {
+        await context.navigateAuthSuccess(result.value);
+        return result;
+      }
+      return await result.foldNamed<Future<Result>>(
+        success: (r) async {
+          await context.navigateAuthSuccess(r);
+          return Success(null);
+        },
+        failure: (f) async {
+          final error = switch (f) {
+            FAWServiceSignInEmailExceptionEmailOrPasswordWrong() =>
+              context.uiCopy.emailOrPasswordWrong,
+            FAWServiceSignInEmailErrorUserProblem() =>
+              context.uiCopy.accountProblem,
+            FAWServiceSignInEmailErrorTooManyRequests() =>
+              context.uiCopy.tooManyRequests,
+            FAWServiceUnknownError() => f,
+          };
+          return Failure(error);
+        },
+      );
+    },
   );
+
+  late final _autoLogin = Command((_) async {
+    final result = await FAWServiceInternal.autoLogin();
+    if (result.isFailure) return result;
+    final userInfo = result.value as AuthUser?;
+    final context = this.context;
+    if (userInfo == null || !context.mounted) return result;
+    if (context.fawSettings.mustHaveEmailVerified && !userInfo.emailVerified) {
+      return result;
+    }
+    await context.navigateAutoLoginSuccess();
+    return result;
+  });
 
   late final _emailController = TextEditingController(
     text: kDebugMode ? context.uiCopy.debugLoginEmail : null,
@@ -46,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void initState() {
     super.initState();
-    _tryAutoLogin();
+    _autoLogin(null);
   }
 
   @override
@@ -61,29 +99,18 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
-  Future<void> _tryAutoLogin() async {
-    await _autoLogin(null);
-    _autoLogin.result.foldAnyOrNull(
-      onSuccess: (s) {
-        final userInfo = s.data;
-        if (userInfo == null) return;
-        if (context.fawSettings.mustHaveEmailVerified &&
-            !userInfo.emailVerified) {
-          return;
-        }
-
-        context.navigateAutoLoginSuccess();
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge(_listenables),
       builder: (context, _) {
         final r = _autoLogin.result;
-        if (r._isLoading) return ColoredBox(color: context.backgroundColor);
+        if (r._isLoading) {
+          return context.fawSettings.whenLoadingAutoLogin?.let(
+                (l) => l(context),
+              ) ??
+              ColoredBox(color: context.backgroundColor);
+        }
         return IgnorePointer(
           ignoring: _loginEmail.isLoading || _loginProvider.isLoading,
           child: FAWScaffold(
@@ -313,25 +340,8 @@ class _LoginScreenState extends State<LoginScreen>
       email: _emailController.text.trim(),
       password: _passwordController.text.trim(),
     );
-    final loginCommand = _loginEmail;
-    await loginCommand(infos);
-
-    final error = loginCommand
-        .result //
-        .foldAnyOrNull<dynamic>(
-          onSuccess: (r) => _onSuccess(r.data),
-          onFailure: (f) => switch (f.failure) {
-            FAWServiceSignInEmailExceptionEmailOrPasswordWrong() =>
-              context.uiCopy.emailOrPasswordWrong,
-            FAWServiceSignInEmailErrorUserProblem() =>
-              context.uiCopy.accountProblem,
-            FAWServiceSignInEmailErrorTooManyRequests() =>
-              context.uiCopy.tooManyRequests,
-            FAWServiceUnknownError() => f.failure,
-          },
-        );
-
-    if (mounted) return _showError(error);
+    await _loginEmail(infos);
+    if (mounted) return _showError(_loginEmail.result.data);
   }
 
   String? _fieldsValid() =>
@@ -341,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen>
   Future<void> _doProvider(LoginProviderType type) async {
     await _loginProvider(type);
     final error = _loginProvider.result.foldAnyOrNull<dynamic>(
-      onSuccess: (r) => _onSuccess(r.data),
+      onSuccess: (r) => context.navigateAuthSuccess(r.data),
       onFailure: (f) => switch (f.failure) {
         FAWServiceLoginProviderExceptionCancel() => null,
         FAWServiceLoginProviderExceptionUserDisable() =>
@@ -352,9 +362,6 @@ class _LoginScreenState extends State<LoginScreen>
 
     if (mounted) return _showError(error);
   }
-
-  Future<void> _onSuccess(AuthUser userInfo) =>
-      context.navigateAuthSuccess(userInfo);
 
   void _showError(dynamic error) {
     if (error is String) context.showFawMessage(error);
