@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:material_ui/material_ui.dart';
+
 import 'package:firebase_auth_well/src/faw_service.dart';
 import 'package:firebase_auth_well/src/faw_widget.dart';
 import 'package:firebase_auth_well/src/widgets/scaffold.dart';
-import 'package:flutter/material.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({super.key});

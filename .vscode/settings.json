@@ -1,5 +1,6 @@
 {
-    "cSpell.words": [
-        "flutterfire"
-    ]
+  "cSpell.words": [
+    "flutterfire"
+  ],
+  "dart.flutterSdkPath": ".fvm/versions/3.50.1"
 }

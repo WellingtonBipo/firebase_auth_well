@@ -2,7 +2,7 @@ import 'package:device_preview/device_preview.dart';
 import 'package:device_preview/presets.dart';
 import 'package:example/main.dart';
 import 'package:firebase_auth_well/firebase_auth_well.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ExampleApp extends StatefulWidget {
   const ExampleApp({super.key});

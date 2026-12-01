@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth_well/src/faw_service.dart';
 import 'package:firebase_auth_well/src/u_i_copy.dart';
 import 'package:firebase_auth_well/src/widgets/scaffold.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:utils_well/utils_well.dart';
 
 import 'screens/login_screen.dart';
