@@ -46,6 +46,14 @@ class const UICopy({
   final String resetPasswordSent =
       'If there is an account with this email,'
       ' you will receive a link to reset your password.',
+  final String reauthenticateTitle = 'Confirm your identity',
+  final String reauthenticateMessage =
+      'For your security, please sign in again to continue.',
+  final String reauthenticateButton = 'Confirm',
+  final String reauthenticateCancel = 'Cancel',
+  final String reauthenticatePasswordWrong = 'Incorrect password.',
+  final String reauthenticateUserMismatch =
+      'The selected account does not match the signed in account.',
   final String? Function(FAWServiceUnknownError)? handleUnknownError,
 }) {
   static String _passwordTooShort(int min) =>
@@ -105,6 +113,14 @@ class const UICopyPortuguese({
   super.resetPasswordSent =
       'Se houver uma conta com este email,'
       ' você receberá um link para redefinir sua senha.',
+  super.reauthenticateTitle = 'Confirme sua identidade',
+  super.reauthenticateMessage =
+      'Por segurança, entre novamente na sua conta para continuar.',
+  super.reauthenticateButton = 'Confirmar',
+  super.reauthenticateCancel = 'Cancelar',
+  super.reauthenticatePasswordWrong = 'Senha incorreta.',
+  super.reauthenticateUserMismatch =
+      'A conta selecionada não corresponde à conta conectada.',
   super.handleUnknownError,
 }) extends UICopy {
   //
@@ -165,6 +181,14 @@ class const UICopySpanish({
   super.resetPasswordSent =
       'Si hay una cuenta con este correo electrónico,'
       ' recibirá un enlace para restablecer su contraseña.',
+  super.reauthenticateTitle = 'Confirme su identidad',
+  super.reauthenticateMessage =
+      'Por su seguridad, inicie sesión nuevamente para continuar.',
+  super.reauthenticateButton = 'Confirmar',
+  super.reauthenticateCancel = 'Cancelar',
+  super.reauthenticatePasswordWrong = 'Contraseña incorrecta.',
+  super.reauthenticateUserMismatch =
+      'La cuenta seleccionada no coincide con la cuenta conectada.',
   super.handleUnknownError,
 }) extends UICopy {
   //

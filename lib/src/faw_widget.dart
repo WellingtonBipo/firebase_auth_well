@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth_well/src/faw_service.dart';
 import 'package:firebase_auth_well/src/u_i_copy.dart';
+import 'package:firebase_auth_well/src/widgets/reauthenticate_dialog.dart';
 import 'package:firebase_auth_well/src/widgets/scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:utils_well/utils_well.dart';
@@ -24,6 +25,29 @@ class const FAWWidget({
   super.key,
 }) extends StatelessWidget {
   //
+  /// Shows a dialog asking the logged user to sign in again, so the app can
+  /// confirm a sensitive action (delete account, change email or password,
+  /// ...) or recover from a Firebase `requires-recent-login` error.
+  ///
+  /// The dialog offers only the methods linked to the current account:
+  /// password (email shown, only the password is asked), Google and Apple.
+  ///
+  /// Returns `true` when the user was reauthenticated and `false` when the
+  /// dialog was dismissed or no reauthentication method is available.
+  ///
+  /// Throws [FAWServiceExceptionUserNotLogged] if there is no logged user.
+  static Future<bool> showReauthenticateDialog(
+    BuildContext context, {
+    String? title,
+    String? message,
+    bool barrierDismissible = true,
+  }) => showReauthenticateDialogInternal(
+    context,
+    title: title,
+    message: message,
+    barrierDismissible: barrierDismissible,
+  );
+
   @override
   Widget build(BuildContext context) {
     FAWServiceInternal.settings = settings;

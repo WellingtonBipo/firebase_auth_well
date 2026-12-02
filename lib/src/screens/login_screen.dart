@@ -11,6 +11,7 @@ import 'package:utils_well/utils_well.dart';
 import 'package:firebase_auth_well/src/faw_service.dart';
 import 'package:firebase_auth_well/src/faw_widget.dart';
 import 'package:firebase_auth_well/src/widgets/scaffold.dart';
+import 'package:firebase_auth_well/src/widgets/provider_button.dart';
 import 'package:firebase_auth_well/src/widgets/text_field_suffix.dart';
 
 class const LoginScreen({super.key}) extends StatefulWidget {
@@ -326,10 +327,13 @@ class _LoginScreenState extends State<LoginScreen>
           Row(
             spacing: 10,
             children: [
-              _SocialButton(google: true, onTap: () => _onConfirm(.google)),
+              ProviderButton(
+                provider: .google,
+                onTap: () => _onConfirm(.google),
+              ),
               if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
-                _SocialButton(
-                  google: false,
+                ProviderButton(
+                  provider: .apple,
                   onTap: () => _onConfirm(.apple),
                 ),
             ],
@@ -385,38 +389,6 @@ class _LoginScreenState extends State<LoginScreen>
   void _showError(dynamic error) {
     if (error is String) context.showFawMessage(error);
     if (error is FAWServiceUnknownError) context.showFawUnknownError(error);
-  }
-}
-
-class _SocialButton extends StatelessWidget {
-  const _SocialButton({required this.google, required this.onTap});
-
-  final bool google;
-  final Future<void> Function() onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final fileName = google ? 'google_icon' : 'apple_icon';
-    final style =
-        Theme.of(context).outlinedButtonTheme.style?.textStyle?.resolve({}) ??
-        Theme.of(context).textTheme.bodyMedium!;
-    final height = style.textWidgetSize(context).height;
-    return Expanded(
-      child: OutlinedButton.icon(
-        label: Text(google ? 'Google' : 'Apple'),
-        icon: Image.asset(
-          package: 'firebase_auth_well',
-          'assets/$fileName.png',
-          height: height * 0.75,
-          color: google
-              ? null
-              : context.isLight
-              ? Colors.black
-              : Colors.white,
-        ),
-        onPressed: onTap,
-      ),
-    );
   }
 }
 

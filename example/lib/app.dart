@@ -1,5 +1,3 @@
-import 'package:device_preview/device_preview.dart';
-import 'package:device_preview/presets.dart';
 import 'package:example/main.dart';
 import 'package:firebase_auth_well/firebase_auth_well.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,16 +18,37 @@ class _ExampleAppState extends State<ExampleApp>
 
   var isRegistered = false;
 
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  /// Brightness used when DevicePreview is disabled.
+  var _brightness =
+      WidgetsBinding.instance.platformDispatcher.platformBrightness;
+
+  Brightness get brightness =>
+      DevicePreview.maybeController?.simulation?.platformBrightness ??
+      _brightness;
+
+  Future<void> toggleBrightness() async {
+    final next = brightness == Brightness.dark
+        ? Brightness.light
+        : Brightness.dark;
+    await DevicePreview.maybeController?.update(
+      (current) => current.copyWith(platformBrightness: next),
+    );
+    if (mounted) setState(() => _brightness = next);
+  }
+
   @override
   void initState() {
     super.initState();
+    if (DevicePreview.maybeController == null) return;
     FocusManager.instance.addListener(_listener);
     final height = DevicePresets.iPhoneSe3.portraitKeyboardHeight ?? 200;
     final partsCount = 20;
     final part = height / partsCount;
     _keyboardController.addListener(() {
       final seqTick = _keyboardController.value * partsCount;
-      DevicePreview.controller.update(
+      DevicePreview.maybeController?.update(
         (d) => d.copyWith(keyboardInset: part * seqTick),
       );
     });
@@ -51,15 +70,17 @@ class _ExampleAppState extends State<ExampleApp>
 
   @override
   Widget build(BuildContext context) {
-    const fawSettings = FAWWidgetSettings(
+    final fawSettings = FAWWidgetSettings(
       mustHaveEmailVerified: true,
       appVersion: 'v1.0.0',
-      appBarAction: FAWAppBarAction(
+      appBarAction: (screen) => FAWAppBarAction(
         icon: Icon(Icons.help_outline),
         tooltip: 'Help',
-        onPressed: _onAppBarAction,
+        onTap: () => _messengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text('App bar action on: ${screen.name}')),
+        ),
       ),
-      uiCopy: UICopy(
+      uiCopy: const UICopy(
         // cSpell: disable
         debugLoginEmail: 'testerfaw+faw@gmail.com',
         debugLoginPassword: 'Fawe8147f708b1d!',
@@ -69,8 +90,9 @@ class _ExampleAppState extends State<ExampleApp>
 
     return MaterialApp(
       title: 'FAW Example',
+      scaffoldMessengerKey: _messengerKey,
       theme: ThemeData(
-        brightness: DevicePreview.controller.simulation?.platformBrightness,
+        brightness: brightness,
       ),
       routes: {
         '/home': (context) => const _HomePage(),
@@ -135,20 +157,9 @@ class _StartPageState extends State<_StartPage> {
               const SizedBox(height: 60),
               OutlinedButton(
                 child: Text('Brightness: ${Theme.of(context).brightness.name}'),
-                onPressed: () async {
-                  await DevicePreview.controller.update(
-                    (current) => current.copyWith(
-                      platformBrightness:
-                          Theme.of(context).brightness == Brightness.dark
-                          ? Brightness.light
-                          : Brightness.dark,
-                    ),
-                  );
-                  // ignore: use_build_context_synchronously
-                  context
-                      .findAncestorStateOfType<_ExampleAppState>()! //
-                      .setState(() {});
-                },
+                onPressed: () => context
+                    .findAncestorStateOfType<_ExampleAppState>()!
+                    .toggleBrightness(),
               ),
             ],
           ),
@@ -187,6 +198,14 @@ class const _HomePage() extends StatelessWidget {
             ElevatedButton(
               onPressed: () => _logoutToLogin(context),
               child: const Text('Logout'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => _deleteAccount(context),
+              child: const Text('Delete account'),
             ),
           ],
         ),
@@ -244,8 +263,9 @@ class _FlowWithBackButton extends StatelessWidget {
               child: IconButton(
                 tooltip: 'Back to start',
                 onLongPress: () {
-                  final currentDevice =
-                      DevicePreview.controller.simulation!.presetId;
+                  final controller = DevicePreview.maybeController;
+                  if (controller == null) return;
+                  final currentDevice = controller.simulation?.presetId;
                   final devices = [
                     DevicePresets.iPhoneSe3,
                     DevicePresets.iPhone17,
@@ -259,7 +279,7 @@ class _FlowWithBackButton extends StatelessWidget {
                       break;
                     }
                   }
-                  DevicePreview.controller.applyPreset(nextDevice);
+                  controller.applyPreset(nextDevice);
                 },
                 onPressed: () => Navigator.of(
                   context,
@@ -280,8 +300,21 @@ Future<void> _logoutToLogin(BuildContext context) async {
   nav.pushNamedAndRemoveUntil('/', (_) => false);
 }
 
-void _onAppBarAction(BuildContext context, FAWScreen screen) {
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-    SnackBar(content: Text('App bar action on: ${screen.name}')),
+Future<void> _deleteAccount(BuildContext context) async {
+  final nav = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final confirmed = await FAWWidget.showReauthenticateDialog(
+    context,
+    message: 'Sign in again to permanently delete your account.',
   );
+  if (!confirmed) return;
+  try {
+    await FAWService.deleteAccount();
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text('Error deleting account: $e')),
+    );
+    return;
+  }
+  nav.pushNamedAndRemoveUntil('/', (_) => false);
 }

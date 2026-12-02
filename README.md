@@ -189,6 +189,25 @@ MaterialApp(
 Navigator.of(context).pushNamed('/reset-password');
 ```
 
+## Reauthentication (confirm identity)
+
+`FAWWidget.showReauthenticateDialog` asks the logged user to sign in again before a sensitive action (delete account, change email/password, ...) or after a Firebase `requires-recent-login` error. It only offers the methods linked to the account: password (the email is shown, only the password is asked), Google, and Apple (iOS). It returns `true` when the user was reauthenticated and `false` when the dialog was closed.
+
+The texts come from `UICopy` (`reauthenticateTitle`, `reauthenticateMessage`, `reauthenticateButton`, `reauthenticateCancel`, `reauthenticatePasswordWrong`, `reauthenticateUserMismatch`); `title` and `message` can be overridden per call.
+
+```dart
+Future<void> deleteAccount(BuildContext context) async {
+  final nav = Navigator.of(context);
+  final confirmed = await FAWWidget.showReauthenticateDialog(
+    context,
+    message: 'Sign in again to delete your account.',
+  );
+  if (!confirmed) return;
+  await FAWService.deleteAccount();
+  nav.pushNamedAndRemoveUntil('/', (_) => false);
+}
+```
+
 ## Logout
 
 Logout example, returning to the FAW login. `'/'` is the `home` route, where `FAWWidget` is; `pushNamedAndRemoveUntil` clears the stack so the user can't go back to the logged area:

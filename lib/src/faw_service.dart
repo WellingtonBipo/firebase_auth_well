@@ -43,7 +43,7 @@ sealed class FAWService {
   }
 }
 
-late FAWWidgetSettings _settings;
+FAWWidgetSettings _settings = const FAWWidgetSettings();
 FAWWidgetStyle? _style;
 
 auth.FirebaseAuth get _auth => auth.FirebaseAuth.instance;
@@ -172,10 +172,10 @@ extension FAWServiceInternal on FAWService {
   loginProvider(LoginProviderType loginProvider) =>
       _loadAfterLogin(.loginProvider, () async {
         try {
-          final cred = await switch (loginProvider) {
-            .google => _google(),
-            .apple => _apple(),
-          };
+          final provider = _provider(loginProvider);
+          final cred = await (kIsWeb && loginProvider == .google
+              ? _auth.signInWithPopup(provider)
+              : _auth.signInWithProvider(provider));
           return Success(_getUserLogged(null, cred));
         } catch (e, stk) {
           if (e is FAWServiceLoginProviderException) return Failure(e);
@@ -196,19 +196,80 @@ extension FAWServiceInternal on FAWService {
         }
       });
 
-  static Future<auth.UserCredential> _google() async {
-    final provider = auth.GoogleAuthProvider();
-    provider.setCustomParameters({'prompt': 'select_account'});
-    provider.addScope('https://www.googleapis.com/auth/user.phonenumbers.read');
-    if (!kIsWeb) return _auth.signInWithProvider(provider);
-    return _auth.signInWithPopup(provider);
+  static auth.AuthProvider _provider(LoginProviderType type) => switch (type) {
+    .google =>
+      auth.GoogleAuthProvider()
+        ..setCustomParameters({'prompt': 'select_account'})
+        ..addScope(
+          'https://www.googleapis.com/auth/user.phonenumbers.read',
+        ),
+    .apple =>
+      auth.AppleAuthProvider()
+        ..addScope('email')
+        ..addScope('name'),
+  };
+
+  static ({bool password, bool google, bool apple}) reauthenticateMethods() {
+    final ids = _user.providerData.map((e) => e.providerId).toSet();
+    return (
+      password: ids.contains('password') && _user.email != null,
+      google: ids.contains('google.com'),
+      apple: ids.contains('apple.com'),
+    );
   }
 
-  static Future<auth.UserCredential> _apple() async {
-    final provider = auth.AppleAuthProvider()
-      ..addScope('email')
-      ..addScope('name');
-    return _auth.signInWithProvider(provider);
+  static Future<Result<void, FAWServiceReauthenticateException>>
+  reauthenticateEmail(String password) async {
+    try {
+      final credential = auth.EmailAuthProvider.credential(
+        email: _user.email!,
+        password: password,
+      );
+      await _user.reauthenticateWithCredential(credential);
+      return Success(null);
+    } catch (e, stk) {
+      return Failure(_reauthenticateError(e, stk));
+    }
+  }
+
+  static Future<Result<void, FAWServiceReauthenticateException>>
+  reauthenticateProvider(LoginProviderType type) async {
+    try {
+      final provider = _provider(type);
+      await (kIsWeb
+          ? _user.reauthenticateWithPopup(provider)
+          : _user.reauthenticateWithProvider(provider));
+      return Success(null);
+    } catch (e, stk) {
+      return Failure(_reauthenticateError(e, stk));
+    }
+  }
+
+  static FAWServiceReauthenticateException _reauthenticateError(
+    Object e,
+    StackTrace stk,
+  ) {
+    if (e is auth.FirebaseAuthException) {
+      final error = switch (e.code) {
+        'wrong-password' ||
+        'invalid-credential' ||
+        'invalid-email' => FAWServiceReauthenticateExceptionWrongPassword(),
+        'user-mismatch' ||
+        'user-not-found' => FAWServiceReauthenticateExceptionUserMismatch(),
+        'too-many-requests' =>
+          FAWServiceReauthenticateExceptionTooManyRequests(),
+        'web-context-cancelled' ||
+        'web-context-canceled' ||
+        'popup-closed-by-user' ||
+        'cancelled-popup-request' ||
+        'canceled' ||
+        'sign-in-failed' => FAWServiceReauthenticateExceptionCancel(),
+        _ => null,
+      };
+      if (error != null) return error;
+    }
+    final error = FAWServiceUnknownError(e, stk);
+    return settings.convertUnknownError?.call(error) ?? error;
   }
 
   static Future<Result<R, E>> _loadAfterLogin<
@@ -325,6 +386,22 @@ sealed class FAWServiceResetPasswordException implements Exception {}
 final class FAWServiceResetPasswordExceptionInvalidEmail
     implements FAWServiceResetPasswordException {}
 
+// ReauthenticateException
+//
+sealed class FAWServiceReauthenticateException implements Exception {}
+
+final class FAWServiceReauthenticateExceptionWrongPassword
+    implements FAWServiceReauthenticateException {}
+
+final class FAWServiceReauthenticateExceptionUserMismatch
+    implements FAWServiceReauthenticateException {}
+
+final class FAWServiceReauthenticateExceptionTooManyRequests
+    implements FAWServiceReauthenticateException {}
+
+final class FAWServiceReauthenticateExceptionCancel
+    implements FAWServiceReauthenticateException {}
+
 // FAWServiceUnknownError
 //
 class FAWServiceUnknownError extends Error
@@ -333,7 +410,8 @@ class FAWServiceUnknownError extends Error
         FAWServiceSignInEmailException,
         FAWServiceSignUpEmailException,
         FAWServiceLoginProviderException,
-        FAWServiceErrorAutoLogin {
+        FAWServiceErrorAutoLogin,
+        FAWServiceReauthenticateException {
   FAWServiceUnknownError(this.error, this._stackTrace);
   final Object error;
   final StackTrace? _stackTrace;

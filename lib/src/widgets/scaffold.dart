@@ -42,7 +42,7 @@ class const FAWScaffold({
       );
     }
     return Theme(
-      data: _themeData(context),
+      data: themeData(context),
       child: Scaffold(
         backgroundColor: context.backgroundColor,
         resizeToAvoidBottomInset: resizeToAvoidBottomInset,
@@ -65,7 +65,8 @@ class const FAWScaffold({
     );
   }
 
-  ThemeData _themeData(BuildContext context) {
+  /// Theme applied to the FAW screens and dialogs.
+  static ThemeData themeData(BuildContext context) {
     return Theme.of(context).copyWith(
       brightness: context.fawStyle.brightness,
       textTheme: context.textTheme,
@@ -86,7 +87,7 @@ class const FAWScaffold({
     );
   }
 
-  OutlinedButtonThemeData _outlinedButtonTheme(BuildContext context) {
+  static OutlinedButtonThemeData _outlinedButtonTheme(BuildContext context) {
     return OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         padding: context._padding(.outlined),
@@ -98,7 +99,7 @@ class const FAWScaffold({
     );
   }
 
-  ElevatedButtonThemeData _elevatedButtonTheme(BuildContext context) {
+  static ElevatedButtonThemeData _elevatedButtonTheme(BuildContext context) {
     return ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         padding: context._padding(.elevated),
@@ -110,7 +111,7 @@ class const FAWScaffold({
     );
   }
 
-  TextButtonThemeData _textButtonTheme(BuildContext context) {
+  static TextButtonThemeData _textButtonTheme(BuildContext context) {
     return TextButtonThemeData(
       style: TextButton.styleFrom(
         padding: context._padding(.text),

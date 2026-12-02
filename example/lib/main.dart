@@ -1,7 +1,8 @@
 import 'dart:ui';
 
-import 'package:device_preview/device_preview.dart';
-import 'package:device_preview/presets.dart';
+import 'package:example/device_preview_stub.dart' as dp;
+// import 'package:device_preview/device_preview.dart' as dp;
+// import 'package:device_preview/presets.dart' as dp;
 import 'package:example/app.dart';
 import 'package:firebase_auth_well/firebase_auth_well.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -11,9 +12,9 @@ import 'firebase_options.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() async {
-  DevicePreview.enable(padding: const EdgeInsets.all(16));
-  DevicePreview.controller.applyPreset(DevicePresets.iPhoneSe3);
-  DevicePreview.controller.update(
+  dp.DevicePreview.enable(padding: const EdgeInsets.all(16));
+  dp.DevicePreview.controller.applyPreset(DevicePresets.iPhoneSe3);
+  dp.DevicePreview.controller.update(
     (d) => d.copyWith(
       platformBrightness: PlatformDispatcher.instance.platformBrightness,
     ),
@@ -57,6 +58,7 @@ FAWWidgetStyle customStyle(BuildContext context) {
       padding: ButtonProperties({
         for (var type in ButtonType.values.toList()..remove(ButtonType.input))
           type: EdgeInsets.symmetric(vertical: 20),
+        ButtonType.text: EdgeInsets.all(20),
       }),
       foregroundColor: ButtonProperties({
         if (!isLight) .outlined: Colors.white,
@@ -69,4 +71,15 @@ FAWWidgetStyle customStyle(BuildContext context) {
       }),
     ),
   );
+}
+
+sealed class DevicePreview {
+  static dp.DevicePreviewController? get maybeController =>
+      dp.DevicePreview.controller;
+}
+
+sealed class DevicePresets {
+  static dp.DevicePreset get iPhoneSe3 => dp.DevicePresets.iPhoneSe3;
+  static dp.DevicePreset get iPhone17 => dp.DevicePresets.iPhone17;
+  static dp.DevicePreset get iPadAir13M2 => dp.DevicePresets.iPadAir13M2;
 }
