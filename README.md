@@ -109,6 +109,18 @@ All callbacks can be async (`FutureOr`).
 | `whenLogout` | `null` | Called after `FAWService.logout()` |
 | `loadAfterAuthenticate` | `null` | Called after every successful authentication with the `LoginType` and the `AuthUser`. Return a `Success` to continue (optionally with a modified user) or a `Failure` to abort; on failure the user is logged out |
 | `convertUnknownError` | `null` | Maps unknown errors before they reach the UI |
+| `appVersion` | `null` | Text shown at the bottom of the login screen (e.g. `'v1.2.3'`) |
+| `appBarAction` | `null` | `FAWAppBarAction(icon, onPressed, tooltip, showOn)`: button on the right side of the app bar. `onPressed` receives the `FAWScreen` (`login`, `signUp`, `verifyEmail`, `resetPassword`) the app bar belongs to. `showOn` limits the screens where it appears. On the login screen, which has no app bar, it floats at the top right |
+
+```dart
+FAWWidgetSettings(
+  appVersion: 'v${packageInfo.version}',
+  appBarAction: FAWAppBarAction(
+    icon: const Icon(Icons.help_outline),
+    onPressed: (context, screen) => openHelp(screen),
+  ),
+)
+```
 
 ### UICopy
 
@@ -132,7 +144,7 @@ UICopy(
 | --- | --- |
 | `brightness` | Light or dark screens. Defaults to `Theme.brightness` |
 | `logo` | `FAWLogo(brandMark, logotype, slogan, brandMarkConstraints)` shown on the login screen |
-| `appBar` | `FAWAppBarStyle(height)` |
+| `appBar` | `FAWAppBarStyle(height)`: toolbar height of the screens' app bar |
 | `dialogsStyle` | `FAWDialogsStyle(buttonsStyle)` |
 | `buttonStyle` | `FAWButtonStyle(borderRadius, padding)` applied to the screens' buttons |
 | `primaryColor` | `MaterialColor` used as the theme seed. Defaults to `Theme.primaryColor` |

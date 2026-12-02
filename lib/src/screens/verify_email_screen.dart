@@ -93,6 +93,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final copy = context.uiCopy;
     final textTheme = Theme.of(context).textTheme;
     return FAWScaffold(
+      screen: .verifyEmail,
       title: copy.verifyEmailTitle,
       body: SafeArea(
         child: Align(

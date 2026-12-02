@@ -55,6 +55,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     final copy = context.uiCopy;
     return FAWScaffold(
+      screen: .resetPassword,
       title: copy.resetPasswordTitle,
       body: SafeArea(
         child: Align(

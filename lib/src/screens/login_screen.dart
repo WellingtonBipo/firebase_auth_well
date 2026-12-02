@@ -115,6 +115,7 @@ class _LoginScreenState extends State<LoginScreen>
         return IgnorePointer(
           ignoring: _loginEmail.isLoading || _loginProvider.isLoading,
           child: FAWScaffold(
+            screen: .login,
             resizeToAvoidBottomInset: false,
             body: Column(
               children: [
@@ -202,11 +203,28 @@ class _LoginScreenState extends State<LoginScreen>
                     },
                   ),
                 ),
+                ?context.fawSettings.appVersion?.let(_appVersion),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _appVersion(String version) {
+    final theme = Theme.of(context).textTheme;
+    return Text(
+      version,
+      textAlign: .center,
+      style: (theme.labelSmall ?? TextStyle()).let(
+        (f) => f.copyWith(
+          color: context.textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
+          fontSize:
+              f.fontSize?.let((fs) => fs) ??
+              theme.bodyMedium?.fontSize?.let((fs) => fs * .8),
+        ),
+      ),
     );
   }
 

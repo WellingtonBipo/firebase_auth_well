@@ -53,6 +53,12 @@ class _ExampleAppState extends State<ExampleApp>
   Widget build(BuildContext context) {
     const fawSettings = FAWWidgetSettings(
       mustHaveEmailVerified: true,
+      appVersion: 'v1.0.0',
+      appBarAction: FAWAppBarAction(
+        icon: Icon(Icons.help_outline),
+        tooltip: 'Help',
+        onPressed: _onAppBarAction,
+      ),
       uiCopy: UICopy(
         // cSpell: disable
         debugLoginEmail: 'testerfaw+faw@gmail.com',
@@ -272,4 +278,10 @@ Future<void> _logoutToLogin(BuildContext context) async {
   final nav = Navigator.of(context);
   await FAWService.logout();
   nav.pushNamedAndRemoveUntil('/', (_) => false);
+}
+
+void _onAppBarAction(BuildContext context, FAWScreen screen) {
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    SnackBar(content: Text('App bar action on: ${screen.name}')),
+  );
 }

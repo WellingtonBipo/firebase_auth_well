@@ -6,6 +6,7 @@ import 'package:utils_well/utils_well.dart';
 import 'package:firebase_auth_well/src/faw_widget.dart';
 
 class const FAWScaffold({
+  required final FAWScreen screen,
   final String? title,
   final Widget? body,
   final bool resizeToAvoidBottomInset = true,
@@ -14,21 +15,51 @@ class const FAWScaffold({
   //
   @override
   Widget build(BuildContext context) {
+    final action = context.fawSettings.appBarAction
+        ?.call(screen)
+        ?.let(
+          (e) => _ActionButton(e),
+        );
+    final hasAppBar = title != null || Navigator.canPop(context);
+    Widget? content = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: body,
+    );
+    if (!hasAppBar && action != null) {
+      content = Stack(
+        children: [
+          Positioned.fill(child: content),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: SafeArea(
+              minimum: .only(top: 12, right: 4),
+              child: action,
+            ),
+          ),
+        ],
+      );
+    }
     return Theme(
       data: _themeData(context),
       child: Scaffold(
         backgroundColor: context.backgroundColor,
         resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-        body: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-          child: body,
-        ),
-        appBar: title == null && Navigator.canPop(context).not
+        body: content,
+        appBar: !hasAppBar
             ? null
             : AppBar(
                 backgroundColor: context.backgroundColor,
                 title: title?.let(Text.new),
+                actions: [
+                  ?action.let(
+                    (e) => Padding(
+                      padding: .only(right: 4),
+                      child: e,
+                    ),
+                  ),
+                ],
               ),
       ),
     );
@@ -88,6 +119,18 @@ class const FAWScaffold({
         foregroundColor: context._foregroundColor(.text),
         backgroundColor: context._backgroundColor(.text),
       ),
+    );
+  }
+}
+
+class const _ActionButton(final FAWAppBarAction action)
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      icon: action.icon,
+      tooltip: action.tooltip,
+      onPressed: action.onTap,
     );
   }
 }

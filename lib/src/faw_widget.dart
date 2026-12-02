@@ -55,7 +55,26 @@ class const FAWWidgetSettings({
   final ConvertUnknownErrorCallback? convertUnknownError,
   final Widget? Function(BuildContext context)? whenLoadingAutoLogin,
   final UICopy uiCopy = const UICopy(),
+
+  /// Text shown at the bottom of the login screen (e.g. `'v1.2.3'`).
+  final String? appVersion,
+
+  /// Button shown on the right side of the screens' app bar.
+  final FAWAppBarAction? Function(FAWScreen screen)? appBarAction,
 });
+
+/// Identifies which FAW screen an app bar belongs to.
+enum FAWScreen { login, signUp, verifyEmail, resetPassword }
+
+/// Button shown on the right side of the app bar of the FAW screens.
+///
+/// [onPressed] receives the [FAWScreen] the app bar belongs to.
+/// [showOn] limits the screens where the button appears (all by default).
+class const FAWAppBarAction({
+  required final Widget icon,
+  required final void Function() onTap,
+  final String? tooltip,
+}) {}
 
 class const FAWWidgetStyle({
   final Brightness? brightness,

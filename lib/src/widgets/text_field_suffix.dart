@@ -50,6 +50,9 @@ class _TextFieldSuffixState extends State<TextFieldSuffix> {
     final obscureWidget = widget.obscureText?.let(
       (e) => IconButton(
         icon: Icon(e() ? Icons.visibility : Icons.visibility_off),
+        style: IconButton.styleFrom(
+          tapTargetSize: .shrinkWrap,
+        ),
         onPressed: () {
           widget.onTapObscure?.call();
           _setState();
@@ -62,6 +65,9 @@ class _TextFieldSuffixState extends State<TextFieldSuffix> {
           ? null
           : IconButton(
               icon: Icon(Icons.clear),
+              style: IconButton.styleFrom(
+                tapTargetSize: .shrinkWrap,
+              ),
               onPressed: () => _controller?.clear(),
             ),
     );
@@ -71,6 +77,8 @@ class _TextFieldSuffixState extends State<TextFieldSuffix> {
       children: [
         ?cleanWidget,
         ?obscureWidget,
+        if (cleanWidget != null || obscureWidget != null)
+          SizedBox(width: MediaQuery.textScalerOf(context).scale(6)),
       ],
     );
   }

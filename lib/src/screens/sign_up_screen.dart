@@ -87,6 +87,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Widget build(BuildContext context) {
     final copy = context.uiCopy;
     return FAWScaffold(
+      screen: .signUp,
       title: copy.signUpTitle,
       body: SafeArea(
         child: Align(
