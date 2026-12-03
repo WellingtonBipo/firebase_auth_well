@@ -78,7 +78,6 @@ class _ReauthenticateDialogState extends State<_ReauthenticateDialog> {
     return PopScope(
       canPop: !_loading,
       child: AlertDialog(
-        backgroundColor: context.backgroundColor,
         title: Text(widget.title ?? copy.reauthenticateTitle),
         content: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 400),

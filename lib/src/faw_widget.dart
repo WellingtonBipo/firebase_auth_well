@@ -109,6 +109,7 @@ class const FAWWidgetStyle({
   final Color? backgroundColor,
   final TextTheme? textTheme,
   final FAWButtonStyle? buttonStyle,
+  final FAWDialogsStyle? dialogs,
 });
 
 class FAWAppBarStyle {
@@ -133,6 +134,11 @@ class FAWButtonStyle({
   final ButtonProperties<Color>? backgroundColor,
 }) {}
 
+class const FAWDialogsStyle({
+  final BorderRadiusGeometry? borderRadius,
+  final Color? backgroundColor,
+});
+
 extension FAWWidgetInternal on BuildContext {
   ThemeData get theme => Theme.of(this);
 
@@ -152,9 +158,10 @@ extension FAWWidgetInternal on BuildContext {
       secondaryColor: style?.secondaryColor,
       backgroundColor: style?.backgroundColor ?? theme.scaffoldBackgroundColor,
       textTheme: style?.textTheme ?? theme.textTheme,
-      logo: style?.logo ?? FAWLogo(),
+      logo: style?.logo,
       appBar: style?.appBar,
       buttonStyle: style?.buttonStyle,
+      dialogs: style?.dialogs,
     );
   }
 

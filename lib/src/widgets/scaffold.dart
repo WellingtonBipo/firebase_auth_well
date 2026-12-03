@@ -84,6 +84,17 @@ class const FAWScaffold({
         border:
             context.fawStyle.buttonStyle?.shapeBorder?[.input] as InputBorder?,
       ),
+      dialogTheme: context.fawStyle.dialogs?.let(
+        (e) => DialogThemeData(
+          backgroundColor:
+              e.backgroundColor ??
+              Theme.of(context).dialogTheme.backgroundColor ??
+              context.backgroundColor,
+          shape: e.borderRadius == null
+              ? null
+              : RoundedRectangleBorder(borderRadius: e.borderRadius!),
+        ),
+      ),
     );
   }
 
@@ -203,6 +214,17 @@ class ButtonProperties<T>(
   T? resolve(ButtonType type) => _values[type];
 
   T? operator [](ButtonType type) => resolve(type);
+
+  ButtonProperties<T> copyWith(Map<ButtonType, T> values) {
+    var newValues = Map<ButtonType, T>.from(_values);
+    if (this is _ButtonPropertiesAll<T>) {
+      newValues = ButtonType.values.toMap(
+        (e) => MapEntry(e, (this as _ButtonPropertiesAll<T>).value),
+      );
+    }
+    newValues.addAll(values);
+    return ButtonProperties(newValues);
+  }
 }
 
 class _ButtonPropertiesAll<T>(final T value) extends ButtonProperties<T> {
